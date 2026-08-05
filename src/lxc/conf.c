@@ -283,7 +283,8 @@ int lxc_storage_prepare(struct lxc_conf *conf)
 		if (ret < 0)
 			return log_error_errno(-1, errno, "Failed to recursively turn root mount tree into dependent mount");
 
-		rootfs->dfd_mnt = open_at(-EBADF, "/", PROTECT_OPATH_DIRECTORY, PROTECT_LOOKUP_ABSOLUTE, 0);
+		rootfs->dfd_mnt = open_at(-EBADF, "/", O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW,
+                          PROTECT_LOOKUP_ABSOLUTE, 0); //edp17
 		if (rootfs->dfd_mnt < 0)
 			return -errno;
 
@@ -1224,7 +1225,8 @@ static int lxc_mount_rootfs(struct lxc_rootfs *rootfs)
 	      rootfs->path, rootfs->mount,
 	      rootfs->mnt_opts.raw_options ? rootfs->mnt_opts.raw_options : "(null)");
 
-	rootfs->dfd_mnt = open_at(-EBADF, rootfs->mount, PROTECT_OPATH_DIRECTORY, PROTECT_LOOKUP_ABSOLUTE_XDEV, 0);
+	rootfs->dfd_mnt = open_at(-EBADF, rootfs->mount, O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW,
+                          PROTECT_LOOKUP_ABSOLUTE_XDEV, 0);
 	if (rootfs->dfd_mnt < 0)
 		return log_error_errno(-1, errno, "Failed to open rootfs \"%s\"", rootfs->mount);
 
@@ -1236,9 +1238,11 @@ static bool lxc_rootfs_overmounted(struct lxc_rootfs *rootfs)
 	__do_close int fd_rootfs = -EBADF;
 
 	if (!rootfs->path)
-		fd_rootfs = open_at(-EBADF, "/", PROTECT_OPATH_DIRECTORY, PROTECT_LOOKUP_ABSOLUTE, 0);
+		fd_rootfs = open_at(-EBADF, "/", O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW,
+                    PROTECT_LOOKUP_ABSOLUTE, 0);
 	else
-		fd_rootfs = open_at(-EBADF, rootfs->mount, PROTECT_OPATH_DIRECTORY, PROTECT_LOOKUP_ABSOLUTE_XDEV, 0);
+		fd_rootfs = open_at(-EBADF, rootfs->mount, O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW,
+                    PROTECT_LOOKUP_ABSOLUTE_XDEV, 0);
 	if (fd_rootfs < 0)
 		return true;
 
@@ -1369,7 +1373,8 @@ static int lxc_pivot_root(const struct lxc_rootfs *rootfs)
 	__do_close int fd_oldroot = -EBADF;
 	int ret;
 
-	fd_oldroot = open_at(-EBADF, "/", PROTECT_OPATH_DIRECTORY, PROTECT_LOOKUP_ABSOLUTE, 0);
+	fd_oldroot = open_at(-EBADF, "/", O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW,
+                     PROTECT_LOOKUP_ABSOLUTE, 0);
 	if (fd_oldroot < 0)
 		return log_error_errno(-1, errno, "Failed to open old root directory");
 
